@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#160c09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>三国杀 · 答题对决</title>
+<style>
+:root{
+  --gold:#d9b273; --gold-d:#a67c3d; --red:#b3231b; --red-l:#e0453a;
+  --ink:#160c09; --paper:#f6e9cf;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0d0706}
+body{
+  font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","KaiTi",serif;
+  color:var(--paper);user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+#app{position:fixed;inset:0;overflow:hidden}
+
+/* ---------- 背景 ---------- */
+.bg{position:absolute;inset:0;z-index:0;overflow:hidden;
+  background:radial-gradient(125% 85% at 50% 6%,#3d1c15 0%,#26120e 44%,#0d0706 100%);}
+.bg-glow{position:absolute;left:50%;top:2%;width:130vmin;height:130vmin;transform:translateX(-50%);
+  background:radial-gradient(circle,rgba(216,124,58,.22),rgba(216,124,58,0) 60%);}
+.bg-art{position:absolute;inset:0;width:100%;height:100%;opacity:.55;filter:blur(.2px)}
+.bg-grain{position:absolute;inset:-40%;opacity:.13;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");}
+.bg-vig{position:absolute;inset:0;background:radial-gradient(110% 80% at 50% 45%,transparent 40%,rgba(0,0,0,.55) 100%);}
+
+/* ---------- 屏幕 ---------- */
+.screen{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;transform:scale(.985);transition:opacity .3s ease,transform .3s ease}
+.screen.on{opacity:1;pointer-events:auto;transform:none}
+
+/* ---------- 开始页 ---------- */
+#scr-start{overflow-y:auto;-webkit-overflow-scrolling:touch;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.start-inner{width:100%;max-width:430px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.seal{width:56px;height:56px;border-radius:6px;background:linear-gradient(160deg,#c7342a,#8e1810);
+  display:flex;align-items:center;justify-content:center;color:#ffe7d2;font-size:19px;line-height:1.05;text-align:center;
+  letter-spacing:.02em;transform:rotate(-6deg);box-shadow:0 6px 18px rgba(180,30,20,.45),inset 0 0 0 2px rgba(255,220,190,.55);
+  margin-bottom:10px;font-weight:700}
+.title{margin:0;font-size:clamp(26px,8.2vw,34px);letter-spacing:.14em;font-weight:800;
+  background:linear-gradient(180deg,#fff3d8,#e7c48a 55%,#b7893f);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));text-align:center}
+.title em{display:block;font-style:normal;font-size:.62em;letter-spacing:.3em;margin-top:6px;color:#e0b779;
+  background:none;-webkit-text-fill-color:#dcb277;opacity:.95}
+.sub{margin:2px 0 18px;font-size:12px;letter-spacing:.16em;color:#b99a72}
+.modes{width:100%;display:flex;flex-direction:column;gap:11px}
+.mode{position:relative;display:flex;align-items:center;gap:13px;width:100%;padding:13px 15px;
+  border:1px solid rgba(201,155,90,.5);border-radius:10px;text-align:left;cursor:pointer;
+  background:linear-gradient(120deg,rgba(60,30,20,.85),rgba(30,15,11,.9));
+  box-shadow:inset 0 1px 0 rgba(255,220,170,.1),0 8px 18px rgba(0,0,0,.4);
+  color:var(--paper);font-family:inherit;transition:transform .16s,box-shadow .16s,border-color .16s}
+.mode:active{transform:scale(.975);border-color:rgba(226,180,110,.9);box-shadow:0 0 0 1px rgba(226,180,110,.5),0 0 22px rgba(220,150,70,.35)}
+.m-ico{flex:0 0 auto;width:46px;height:52px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:700;color:#3a1b12;
+  background:radial-gradient(120% 100% at 50% 0%,#fffaf0,#efe0bd 60%,#e0cba4);
+  box-shadow:0 0 0 1px #9b7a44,0 0 0 3px rgba(20,12,8,.4),inset 0 0 0 2px rgba(255,255,255,.6)}
+.m-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.m-txt b{font-size:16px;letter-spacing:.12em}
+.m-txt em{font-style:normal;font-size:11px;color:#b3936b;letter-spacing:.06em}
+.rules{width:100%;margin-top:16px;padding:11px 13px;border-radius:8px;font-size:11px;line-height:1.9;
+  color:#a98d6b;background:rgba(0,0,0,.28);border:1px solid rgba(160,120,70,.22)}
+.rules b{color:#e2bd84;font-weight:700}
+
+/* ---------- 对局页 ---------- */
+#scr-game{padding-bottom:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 2px;font-size:11.5px;color:#c2a179;letter-spacing:.08em}
+.tb-btn{background:none;border:1px solid rgba(190,150,95,.35);color:#c2a179;font-family:inherit;
+  font-size:11.5px;padding:4px 10px;border-radius:4px;letter-spacing:.08em}
+.tb-btn:active{background:rgba(220,170,110,.15)}
+.progress b{color:#f1d8a8;font-size:13px;font-weight:700}
+
+.enemy{position:relative;display:flex;align-items:center;gap:11px;padding:6px 14px 2px}
+.avatar{position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 34% 28%,#fff2d6,#e2c290 70%,#c49a62);
+  box-shadow:0 0 0 2px #b8914f,0 0 0 4px rgba(20,12,8,.62),0 0 18px rgba(200,140,60,.42)}
+.avatar svg{width:100%;height:100%;display:block}
+.avatar.me{width:38px;height:38px}
+.enemy-info{min-width:0;flex:1}
+.enemy-name{font-size:12.5px;letter-spacing:.1em;color:#e8cf9e;margin-bottom:5px}
+.enemy-name small{color:#b18f68;font-size:10px;letter-spacing:.05em;margin-left:6px}
+.hp{display:flex;align-items:center;gap:7px}
+.pips{display:flex;flex-wrap:wrap;gap:var(--pipgap,2.5px);max-width:min(216px,66vw)}
+.pip{width:var(--pipw,7px);height:var(--pipw,7px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a70,#c31f16);
+  box-shadow:0 0 5px rgba(238,80,50,.8);flex:0 0 auto}
+.pip.off{background:#3a201a;box-shadow:inset 0 0 0 1px #61372d}
+.pip.burst{animation:burst .55s ease-out forwards}
+@keyframes burst{to{transform:scale(2.6);opacity:0;filter:blur(3px)}}
+.hp-num{font-size:14px;font-weight:700;color:#ff8b6f;min-width:20px;text-align:right}
+.enemy.hurt .avatar{animation:shake .42s}
+.enemy.hurt::after{content:'';position:absolute;left:0;top:0;width:130px;height:100%;pointer-events:none;
+  background:radial-gradient(circle at 34px 50%,rgba(255,90,55,.6),transparent 68%);animation:flash .42s;pointer-events:none}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,2px) rotate(-3deg)}
+  45%{transform:translate(5px,-2px) rotate(3deg)}70%{transform:translate(-3px,1px) rotate(-1deg)}}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+.dmg{position:absolute;left:150px;top:2px;z-index:6;font-size:22px;font-weight:800;color:#ff5b38;
+  text-shadow:0 0 14px rgba(255,70,40,.9),0 2px 0 #4a0c06;animation:dmgUp .95s ease-out forwards;pointer-events:none}
+@keyframes dmgUp{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1;transform:translateY(-4px) scale(1.15)}
+  100%{opacity:0;transform:translateY(-34px) scale(1)}}
+
+/* 闪 卡 */
+#dodgeCard{position:absolute;left:50%;top:50%;width:56px;height:79px;margin:-40px 0 0 -28px;z-index:7;
+  border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:29px;color:#e6eeff;
+  background:linear-gradient(158deg,#33496b,#16233a);border:1px solid #8ea5c6;
+  box-shadow:0 0 26px rgba(96,146,225,.75),inset 0 0 0 3px rgba(180,205,240,.18);
+  opacity:0;transform:scale(.3) rotate(-28deg);transition:opacity .22s,transform .3s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
+#dodgeCard.on{opacity:1;transform:scale(1) rotate(-7deg)}
+#dodgeCard small{position:absolute;bottom:4px;font-size:8px;letter-spacing:.18em;color:#9db4d6}
+
+/* 题面 */
+.board{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+  padding:8px 20px;text-align:center}
+.src-tag{font-size:10.5px;letter-spacing:.2em;color:#c08f45;padding:2.5px 9px;border:1px solid rgba(192,143,69,.45);border-radius:2px}
+.src-tag.b{font-weight:800;color:#ffe0a8;border-color:rgba(255,224,168,.75);box-shadow:0 0 12px rgba(220,160,80,.28)}
+.qtext{max-width:560px;font-size:clamp(15px,4.3vw,18.5px);line-height:1.68;color:#f8ecd2;
+  text-shadow:0 2px 10px rgba(0,0,0,.75);letter-spacing:.01em}
+.qtext.bold{font-weight:800}
+.qtext .qn{color:#e0ab5e;margin-right:3px}
+.qtext .blk{display:inline-block;min-width:2.6em;border-bottom:1.5px solid #e0ab5e;height:.95em;vertical-align:-2px;margin:0 2px}
+.qtext .kbd{color:#ffe9b8}
+
+/* 手牌 */
+.hand{flex:0 0 auto;display:flex;gap:8px;justify-content:center;align-items:stretch;
+  padding:6px 14px 0;max-width:560px;margin:0 auto;width:100%}
+.card{position:relative;flex:1 1 0;min-width:0;max-width:132px;aspect-ratio:7/10;
+  padding:0;border:none;border-radius:8px;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:inherit;color:#2c1a11;
+  background-image:
+    repeating-linear-gradient(46deg,rgba(158,120,72,.055) 0 2px,transparent 2px 5px),
+    radial-gradient(135% 100% at 50% 0%,#fffdf4 0%,#f5e8ca 55%,#e5d1a9 100%);
+  box-shadow:0 0 0 1px #9b7a44,0 0 0 3px rgba(18,10,7,.55),0 8px 18px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.85);
+  transition:transform .18s ease,box-shadow .18s ease,opacity .3s,filter .3s}
+.card::after{content:'';position:absolute;inset:5px;border:1px solid rgba(150,110,55,.45);border-radius:5px;pointer-events:none}
+.card .corner{position:absolute;top:5px;left:6px;display:flex;flex-direction:column;align-items:center;line-height:1;z-index:2}
+.card .corner .suit{font-size:12.5px;color:#2c1a11}
+.card .corner .suit.red{color:var(--red)}
+.card .corner .rank{font-size:10px;font-weight:700;margin-top:2px;color:#7a5426}
+.card .face{font-size:clamp(11px,3.2vw,13.5px);line-height:1.34;padding:0 8px;text-align:center;
+  font-weight:700;word-break:break-word;color:#2c1a11}
+.card .face.sm{font-size:clamp(10px,2.7vw,11.5px)}
+.card .tip{position:absolute;bottom:5px;font-size:8.5px;letter-spacing:.22em;color:#96743f;opacity:.8;z-index:2}
+.card.judge .face{font-size:clamp(30px,10vw,42px);font-weight:400;line-height:1}
+.card.judge .face.yes{color:var(--red);text-shadow:0 0 14px rgba(220,50,35,.28)}
+.card.judge .face.no{color:#22140d}
+.card:active{transform:translateY(-7px)}
+.card.playing{z-index:20;transform:translateY(-9px) scale(1.07);
+  box-shadow:0 0 0 1px #e8c07a,0 0 26px rgba(255,150,70,.8),0 10px 22px rgba(0,0,0,.55);
+  transition:transform .22s,box-shadow .22s}
+.card.fly{animation:fly .6s cubic-bezier(.4,-.1,.7,.7) forwards}
+@keyframes fly{
+  0%{transform:translateY(-9px) scale(1.07);opacity:1}
+  70%{opacity:.9}
+  100%{transform:translateY(-47vh) scale(.5) rotate(-7deg);opacity:0}
+}
+.card.blocked{filter:grayscale(.75) brightness(.72);transform:scale(.93);opacity:.5}
+.hand.resolving .card:not(.playing){opacity:.16;transform:scale(.9)}
+
+/* 底部 */
+.footbar{flex:0 0 auto;display:flex;align-items:center;gap:9px;
+  padding:9px 15px calc(10px + env(safe-area-inset-bottom))}
+.footbar .stats{font-size:11px;color:#b3946c;letter-spacing:.06em}
+.footbar .stats b{color:#f0d6a4;font-size:12.5px}
+.footbar .stats i{font-style:normal;color:#6d5943;margin:0 5px}
+.me-name{font-size:10.5px;color:#a98d6b;letter-spacing:.08em}
+
+/* 战报 */
+.banner{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%) scale(.88);
+  display:block;width:max-content;max-width:92vw;z-index:9;opacity:0;pointer-events:none;
+  padding:7px 22px;border-radius:3px;
+  font-size:14.5px;letter-spacing:.14em;white-space:nowrap;transition:opacity .2s,transform .22s;
+  font-weight:700}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.banner.hit{background:linear-gradient(90deg,transparent,rgba(168,26,18,.94),transparent);
+  color:#ffe7c4;text-shadow:0 0 14px rgba(255,110,60,.9)}
+.banner.dodge{background:linear-gradient(90deg,transparent,rgba(22,34,56,.94),transparent);
+  color:#d3e3ff;text-shadow:0 0 14px rgba(110,160,240,.8)}
+
+/* ---------- 结算页 ---------- */
+#scr-end{align-items:center;justify-content:center;padding:24px 22px}
+.result{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.res-seal{width:88px;height:88px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:40px;font-weight:800;transform:rotate(-7deg);margin-bottom:16px;
+  box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,235,210,.6)}
+.res-seal.win{background:linear-gradient(155deg,#cf3a2b,#8d170f);color:#ffeede}
+.res-seal.lose{background:linear-gradient(155deg,#4a4a52,#26262c);color:#d8d8e0}
+.res-title{margin:0 0 8px;font-size:24px;letter-spacing:.16em;font-weight:800;
+  background:linear-gradient(180deg,#fff4dc,#e3bd80);-webkit-background-clip:text;background-clip:text;color:transparent}
+.res-desc{font-size:13px;line-height:1.8;color:#bfa27c;margin-bottom:18px;letter-spacing:.04em}
+.res-stats{width:100%;display:flex;justify-content:center;gap:0;margin-bottom:22px;
+  border-top:1px solid rgba(180,140,90,.28);border-bottom:1px solid rgba(180,140,90,.28);padding:13px 0}
+.res-stats div{flex:1;min-width:0}
+.res-stats b{display:block;font-size:19px;color:#f2d6a2;font-weight:800;margin-bottom:3px}
+.res-stats span{font-size:10.5px;color:#a58862;letter-spacing:.1em}
+.btn{width:100%;padding:13px;border-radius:8px;font-family:inherit;font-size:14.5px;letter-spacing:.2em;
+  border:1px solid rgba(208,160,95,.55);color:#f4ddb4;margin-bottom:10px;font-weight:700;
+  background:linear-gradient(120deg,rgba(120,40,25,.9),rgba(70,22,15,.92));
+  box-shadow:0 6px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,210,160,.16)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:rgba(0,0,0,.3);color:#c8ab84;box-shadow:none}
+</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="av-naiwa" viewBox="0 0 100 100">
+    <circle cx="50" cy="54" r="37" fill="#ffdcc0"/>
+    <path d="M49 11c6-1 10 3 9 8 4-2 8 1 7 6-2 7-9 10-15 10-7 0-12-4-14-9-2-5 2-8 6-7-2-5 1-8 7-8z" fill="#4b2f21"/>
+    <ellipse cx="35" cy="53" rx="7" ry="9" fill="#3a2418"/>
+    <ellipse cx="65" cy="53" rx="7" ry="9" fill="#3a2418"/>
+    <circle cx="37.2" cy="49.5" r="2.7" fill="#fff"/>
+    <circle cx="67.2" cy="49.5" r="2.7" fill="#fff"/>
+    <ellipse cx="27" cy="67" rx="7" ry="4.4" fill="#ff9a9a" opacity=".7"/>
+    <ellipse cx="73" cy="67" rx="7" ry="4.4" fill="#ff9a9a" opacity=".7"/>
+    <path d="M44 67q6 6 12 0" stroke="#b25f42" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M37 97a13 13 0 0 1 26 0z" fill="#fbf8f4" stroke="#e0bfa8" stroke-width="1.6"/>
+    <circle cx="50" cy="92" r="1.8" fill="#e0bfa8"/>
+  </symbol>
+  <symbol id="av-nailong" viewBox="0 0 100 100">
+    <circle cx="50" cy="56" r="35" fill="#f9cf55"/>
+    <path d="M31 25c-2-8 1-13 6-12 4 1 6 6 5 11z" fill="#fff5d8" stroke="#dcaa3c" stroke-width="1.6"/>
+    <path d="M63 24c-1-8 3-13 8-11 4 2 5 7 3 11z" fill="#fff5d8" stroke="#dcaa3c" stroke-width="1.6"/>
+    <ellipse cx="16" cy="58" rx="8" ry="6" fill="#f0b932"/>
+    <ellipse cx="84" cy="58" rx="8" ry="6" fill="#f0b932"/>
+    <ellipse cx="37" cy="53" rx="8" ry="9" fill="#2b1a10"/>
+    <ellipse cx="63" cy="53" rx="8" ry="9" fill="#2b1a10"/>
+    <circle cx="40" cy="49" r="3" fill="#fff"/>
+    <circle cx="66" cy="49" r="3" fill="#fff"/>
+    <ellipse cx="26" cy="67" rx="6.5" ry="4" fill="#ff9d8a" opacity=".65"/>
+    <ellipse cx="74" cy="67" rx="6.5" ry="4" fill="#ff9d8a" opacity=".65"/>
+    <ellipse cx="50" cy="70" rx="16" ry="11" fill="#ffe9a0"/>
+    <ellipse cx="46" cy="68" rx="1.9" ry="2.5" fill="#c1912c"/>
+    <ellipse cx="54" cy="68" rx="1.9" ry="2.5" fill="#c1912c"/>
+    <path d="M44 75q6 6 12 0" stroke="#bb8627" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="bg">
+  <div class="bg-glow"></div>
+  <svg class="bg-art" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity=".04"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".62"/>
+      </linearGradient>
+      <linearGradient id="gd" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e9cd93" stop-opacity=".6"/>
+        <stop offset=".5" stop-color="#b98b45" stop-opacity=".15"/>
+        <stop offset="1" stop-color="#e9cd93" stop-opacity=".55"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 540 L58 478 L110 526 L158 462 L212 524 L262 474 L322 538 L400 486 L400 800 L0 800 Z" fill="url(#mt)"/>
+    <path d="M0 632 L72 574 L132 622 L202 560 L272 624 L342 580 L400 632 L400 800 L0 800 Z" fill="#000" opacity=".34"/>
+    <g fill="none" stroke="url(#gd)" stroke-width="1.3" opacity=".55">
+      <path d="M-8 118q30-25 59-6 26-29 55-4 29-14 43 11"/>
+      <path d="M235 76q27-23 54-7 21-22 46-4"/>
+      <path d="M18 196q25-21 50-6 21-19 42 2"/>
+      <path d="M258 208q24-19 47-5 19-17 38 1"/>
+    </g>
+    <rect x="8" y="8" width="384" height="784" rx="6" fill="none" stroke="url(#gd)" stroke-width="1.2" opacity=".5"/>
+    <rect x="13.5" y="13.5" width="373" height="773" rx="4" fill="none" stroke="#b98b45" stroke-width=".6" opacity=".3"/>
+  </svg>
+  <div class="bg-grain"></div>
+  <div class="bg-vig"></div>
+</div>
+
+<div id="app">
+
+  <!-- 开始 -->
+  <section class="screen on" id="scr-start">
+    <div class="start-inner">
+      <div class="seal">三<br>國</div>
+      <h1 class="title">三国杀·答题对决<em>奶龙 出牌 · 奶娃 出题</em></h1>
+      <p class="sub">选择你的出牌方式</p>
+      <div class="modes">
+        <button class="mode" data-mode="choice">
+          <span class="m-ico">選</span>
+          <span class="m-txt"><b>选择题</b><em>ABCD 四牌齐出 · <span class="qcount" data-mode="choice">20</span> 题</em></span>
+        </button>
+        <button class="mode" data-mode="blank">
+          <span class="m-ico">填</span>
+          <span class="m-txt"><b>填空题</b><em>正误双牌对决 · <span class="qcount" data-mode="blank">20</span> 题</em></span>
+        </button>
+        <button class="mode" data-mode="judge">
+          <span class="m-ico">判</span>
+          <span class="m-txt"><b>判断题</b><em>√ × 两牌 · <span class="qcount" data-mode="judge">20</span> 题</em></span>
+        </button>
+      </div>
+      <div class="rules">
+        <b>对战规则</b>　出题者「奶娃」有 <b id="ruleHp">20</b> 滴血，你是出牌者「奶龙」。<br>
+        打出正确卡牌 → 对手 <b>−1 血</b>；打出错误卡牌 → 对手打出「<b>闪</b>」，此杀无效，不扣血。<br>
+        题目按 <b>A 组 → B 组</b> 的固定顺序出现，对手血尽或题目打完即结算。
+      </div>
+    </div>
+  </section>
+
+  <!-- 对局 -->
+  <section class="screen" id="scr-game">
+    <div class="topbar">
+      <button class="tb-btn" id="btnBack">‹ 返回</button>
+      <div class="progress" id="prog">第 1 / 20 题</div>
+      <button class="tb-btn" id="btnSound">音效 开</button>
+    </div>
+
+    <section class="enemy" id="enemy">
+      <div class="avatar"><svg><use href="#av-naiwa"/></svg></div>
+      <div class="enemy-info">
+        <div class="enemy-name">出题者 · 奶娃<small>对手</small></div>
+        <div class="hp">
+          <div class="pips" id="pips"></div>
+          <span class="hp-num" id="hpNum">20</span>
+        </div>
+      </div>
+      <div class="dodge" id="dodgeCard">閃<small>闪</small></div>
+    </section>
+
+    <section class="board">
+      <div class="src-tag" id="srcTag">选择题A</div>
+      <div class="qtext" id="qtext"></div>
+    </section>
+
+    <section class="hand" id="hand"></section>
+
+    <footer class="footbar">
+      <div class="avatar me"><svg><use href="#av-nailong"/></svg></div>
+      <div>
+        <div class="me-name">出牌者 · 奶龙</div>
+        <div class="stats" id="stats">命中 <b>0</b><i>|</i>连击 <b>0</b></div>
+      </div>
+    </footer>
+
+    <div class="banner" id="banner"></div>
+  </section>
+
+  <!-- 结算 -->
+  <section class="screen" id="scr-end">
+    <div class="result">
+      <div class="res-seal win" id="resSeal">勝</div>
+      <h2 class="res-title" id="resTitle">大获全胜</h2>
+      <div class="res-desc" id="resDesc"></div>
+      <div class="res-stats">
+        <div><b id="stHit">0</b><span>命中题数</span></div>
+        <div><b id="stRate">0%</b><span>命中率</span></div>
+        <div><b id="stCombo">0</b><span>最高连击</span></div>
+      </div>
+      <button class="btn" id="btnAgain">再 战 一 局</button>
+      <button class="btn ghost" id="btnMenu">换 个 模 式</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const D = {"choice":[{"tag":"选择题A","boldText":true,"items":[{"n":1,"q":"西门子S7-1200基本数据类型——整型数据INT数据长度为（ ）","opts":["8","16","32","64"],"ans":"B"},{"n":2,"q":"S7‑1200 支持的编程语言不包含下面哪一种（ ）。","opts":["LAD梯形图","FBD功能块图","IL指令表","SCL结构化控制语言"],"ans":"C"},{"n":3,"q":"西门子S7-1200过程映像输入存储区是（ ）","opts":["I","Q","M","L"],"ans":"A"},{"n":4,"q":"西门子的博途软件在线监控梯形图，触点显示绿色代表（ ）","opts":["该逻辑条件导通","逻辑断开","程序报错","强制状态"],"ans":"A"},{"n":5,"q":"西门子S7-1200 上升沿指令为（ ）","opts":["R","S","P","N"],"ans":"C"},{"n":6,"q":"西门子S7-1200 除法指令的名称为（ ）","opts":["ADD","SUB","MUL","DIV"],"ans":"D"},{"n":7,"q":"S7‑1200 位存储区 M0.3，其中 0.3 代表（ ）","opts":["字节0，位3","字节3，位0","字0位3","双字0，位3"],"ans":"A"},{"n":8,"q":"S7‑1200 CPU 型号 CPU1214C，字母 C 代表（ ）","opts":["通信版","紧凑型（自带 IO）","开放式","继电器输出专用"],"ans":"B"},{"n":9,"q":"S7‑1200 PLC 信号模块最多可以拓展个数（ ）","opts":["4","8","16","32"],"ans":"B"},{"n":10,"q":"关于 S7‑1200 OB1 循环扫描，描述正确的是（ ）","opts":["只执行1次","CPU 运行时循环反复执行","中断时才执行","断电后执行"],"ans":"B"}]},{"tag":"选择题B","boldText":false,"items":[{"n":1,"q":"西门子S7-1200中，基本数据类型BOOL的长度为（    ）。","opts":["1位","8位","16位","32位"],"ans":"A"},{"n":2,"q":"西门子S7-1200的过程映像输出存储区用下列哪个字母表示（    ）。","opts":["I","Q","M","L"],"ans":"B"},{"n":3,"q":"西门子S7-1200中，减计数器指令的名称是（    ）。","opts":["CTU","CTD","CTUD","TON"],"ans":"B"},{"n":4,"q":"西门子S7-1200中，下降沿检测指令是（    ）。","opts":["R","S","P","N"],"ans":"D"},{"n":5,"q":"西门子S7-1200中，断电延时定时器指令是（    ）。","opts":["TP","TOF","TON","CTU"],"ans":"B"},{"n":6,"q":"西门子S7-1200中，用于将两个整数或字相加的指令是（    ）。","opts":["ADD","SUB","MUL","DIV"],"ans":"A"},{"n":7,"q":"西门子S7-1200中，启动组织块（上电后只执行一次）是（    ）。","opts":["OB1","OB100","OB82","OB35"],"ans":"B"},{"n":8,"q":"西门子S7-1200 CPU 1214C DC/DC/DC 中，最后一个“DC”表示（    ）。","opts":["供电方式","输入类型","输出类型","通信方式"],"ans":"C"},{"n":9,"q":"西门子S7-1200中，带有背景数据块、可保存静态变量的程序块是（    ）。","opts":["OB","FC","FB","DB"],"ans":"C"},{"n":10,"q":"将PLC中的程序、硬件组态等信息传送到编程电脑的操作称为（    ）。","opts":["下载","上传","编译","仿真"],"ans":"B"}]}],"blank":[{"tag":"填空题A","boldText":true,"items":[{"n":1,"q":"S7‑1200 加计数器指令为__________。","ans":"CTU","wrong":"CTD"},{"n":2,"q":"MW4 是字类型，它由____________和 MB5 两个字节组成。","ans":"MB4","wrong":"MB6"},{"n":3,"q":"西门子1200用户编写的包含经常使用功能的子程序、无专用存储区的块是__________。","ans":"FC","wrong":"FB"},{"n":4,"q":"PLC 的扫描工作过程分为输入采样、____________、输出刷新三个阶段。","ans":"程序执行","wrong":"通信处理"},{"n":5,"q":"TP 定时器的指令名称中文叫做__________定时器。","ans":"脉冲","wrong":"接通延时"},{"n":6,"q":"时间中断组织块 OB 的作用是按照设定__________周期性执行程序。","ans":"时间","wrong":"日期"},{"n":7,"q":"信号模块扩展，连接在 CPU 的__________侧。","ans":"右","wrong":"左"},{"n":8,"q":"将电脑编写好的程序传输到 PLC 的操作叫做__________。","ans":"下载","wrong":"上传"},{"n":9,"q":"下降沿检测指令 N，在信号____________的瞬间产生一个扫描周期的高电平。","ans":"由1变为0","wrong":"由0变为1"},{"n":10,"q":"S7‑1200的ERROR指示灯亮起时，表示PLC硬件或软件有故障，该指示灯颜色为________。","ans":"红色","wrong":"绿色"}]},{"tag":"填空题B","boldText":false,"items":[{"n":1,"q":"西门子S7-1200中，加计数器指令是CTU，减计数器指令是__________。","ans":"CTD","wrong":"CTU"},{"n":2,"q":"MW12是字类型，它由字节MB12和__________两个字节组成。","ans":"MB13","wrong":"MB14"},{"n":3,"q":"西门子S7-1200中，带有背景数据块、可保存静态变量的程序块是__________。","ans":"FB","wrong":"FC"},{"n":4,"q":"PLC的扫描工作过程分为输入采样、程序执行、__________三个阶段。","ans":"输出刷新","wrong":"输入刷新"},{"n":5,"q":"TIA博途软件中，用来对变量进行在线监视和强制的表格叫做__________表。","ans":"监控","wrong":"变量"},{"n":6,"q":"S7-1200中，定时器预设值PT所使用的数据类型为__________。","ans":"Time","wrong":"Int"},{"n":7,"q":"西门子S7-1200地址Q0.1中，“Q”表示__________存储区。","ans":"输出","wrong":"输入"},{"n":8,"q":"西门子S7-1200的CPU工作模式开关拨到STOP时，用户程序__________。","ans":"停止","wrong":"运行"},{"n":9,"q":"在S7-1200中，上升沿检测指令P在信号__________的瞬间输出一个扫描周期的高电平。","ans":"由0变为1（或由0变1）","wrong":"由1变为0"},{"n":10,"q":"西门子S7-1200中，用于处理模块硬件故障的诊断组织块是__________。","ans":"OB82","wrong":"OB100"}]}],"judge":[{"tag":"判断题A","boldText":true,"items":[{"n":1,"q":"S7‑1200 PLC 编程软件是 TIA Portal 博途。","ans":"√"},{"n":2,"q":"TON 接通延时定时器，IN 端断开后定时器当前值会清零。","ans":"√"},{"n":3,"q":"上升沿指令 P 只在信号 0→1 的那一个扫描周期输出高电平。","ans":"√"},{"n":4,"q":"监控表可以实现变量强制、在线监视变量数值。","ans":"√"},{"n":5,"q":"CTD 是加计数器指令。","ans":"×"},{"n":6,"q":"OB100 是循环执行的主程序组织块。","ans":"×"},{"n":7,"q":"S7‑1200 优化访问的数据块DB1，可以直接使用 DB1.DBX0.0 访问变量。","ans":"×"},{"n":8,"q":"S7‑1200 CPU 运行时，必须插入存储卡才能工作。","ans":"×"},{"n":9,"q":"S7‑1200 PLC 基本数据类型浮点数REAL大小为32 bit","ans":"√"},{"n":10,"q":"硬件组态只需要第一次下载，修改硬件参数后不需要重新下载。","ans":"×"}]},{"tag":"判断题B","boldText":false,"items":[{"n":1,"q":"S7-1200 PLC中，OB1是循环执行的主程序组织块。","ans":"√"},{"n":2,"q":"S7-1200中，CTU是减计数器指令。","ans":"×"},{"n":3,"q":"S7-1200的位存储区（M区）可用于逻辑运算中的中间状态暂存。","ans":"√"},{"n":4,"q":"在TIA博途软件中，下载用户程序前必须先对项目进行编译。","ans":"√"},{"n":5,"q":"西门子S7-1200的功能块FB必须配套背景数据块才能被调用。","ans":"√"},{"n":6,"q":"S7-1200的定时器TONR是脉冲定时器。","ans":"×"},{"n":7,"q":"西门子S7-1200的信号板（SB）可直接安装在CPU正面，用于扩展少量I/O或通信功能。","ans":"√"},{"n":8,"q":"S7-1200中，基本数据类型BOOL占用1个字节。","ans":"×"},{"n":9,"q":"西门子S7-1200支持LAD、FBD、SCL等多种编程语言。","ans":"√"},{"n":10,"q":"修改S7-1200的硬件组态后，必须重新下载硬件组态才能使修改生效。","ans":"√"}]}],"meta":{"hp":20}};
+const $ = s => document.querySelector(s);
+const SUITS = ['♠','♥','♣','♦'];
+
+const S = {mode:null,hp:20,total:0,idx:0,hit:0,combo:0,maxCombo:0,queue:[],busy:false,sound:true};
+let pipEls = [];
+
+/* ---------- 音效 ---------- */
+let AC = null;
+function ac(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } }
+  if(AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f0,f1,dur,type,vol){
+  if(!S.sound) return;
+  const c = ac(); if(!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type||'sine';
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(vol||0.12,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+0.03);
+}
+let noiseBuf = null;
+function noise(dur,vol,hp){
+  if(!S.sound) return;
+  const c = ac(); if(!c) return;
+  if(!noiseBuf){
+    noiseBuf = c.createBuffer(1, c.sampleRate*0.5, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+  }
+  const src = c.createBufferSource(); src.buffer = noiseBuf;
+  const f = c.createBiquadFilter(); f.type = hp?'highpass':'lowpass'; f.frequency.value = hp||1400;
+  const g = c.createGain(); const t = c.currentTime;
+  g.gain.setValueAtTime(vol||0.18,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(c.destination);
+  src.start(t); src.stop(t+dur);
+}
+const sfx = {
+  hit(){ noise(0.22,0.26); tone(190,52,0.26,'sawtooth',0.16); },
+  dodge(){ noise(0.16,0.1,2600); tone(1250,520,0.16,'triangle',0.07); },
+  tap(){ tone(600,900,0.07,'sine',0.05); },
+  win(){ [0,110,220,360,520].forEach((d,i)=>setTimeout(()=>tone([523,659,784,1046,1318][i],[523,659,784,1046,1318][i],0.28,'triangle',0.1),d)); }
+};
+
+/* ---------- 工具 ---------- */
+const esc = s => s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------- 组装题库 ---------- */
+function buildQueue(mode){
+  const out = [];
+  D[mode].forEach(set => {
+    set.items.forEach(it => {
+      let cards;
+      if(mode === 'choice'){
+        cards = it.opts.map((t,i) => ({
+          face: t, rank: 'ABCD'[i], suit: SUITS[i], red: (i===1||i===3), ok: 'ABCD'[i]===it.ans
+        }));
+      } else if(mode === 'blank'){
+        cards = shuffle([
+          { face: it.ans,   rank:'填', suit:'♣', ok:true  },
+          { face: it.wrong, rank:'填', suit:'♠', ok:false }
+        ]);
+      } else {
+        cards = [
+          { face:'√', rank:'是', suit:'♥', red:true,  ok: it.ans==='√' },
+          { face:'×', rank:'否', suit:'♠', red:false, ok: it.ans==='×' }
+        ];
+      }
+      out.push({ kind:mode, tag:set.tag, bold:!!set.boldText, q:it.q, n:it.n, cards });
+    });
+  });
+  return out;
+}
+
+/* ---------- 流程 ---------- */
+function show(id){
+  ['scr-start','scr-game','scr-end'].forEach(s => document.getElementById(s).classList.toggle('on', s===id));
+}
+
+function startGame(mode){
+  S.mode = mode; S.idx = 0; S.hit = 0; S.combo = 0; S.maxCombo = 0;
+  S.queue = buildQueue(mode); S.total = S.queue.length;
+  const want = (D.meta && D.meta.hp) || S.total;
+  S.hp = Math.max(1, Math.min(want, S.total)); S.maxHp = S.hp;
+  S.busy = false;
+  buildPips(S.hp); updateHp(false);
+  $('#stats').innerHTML = '命中 <b>0</b><i>|</i>连击 <b>0</b>';
+  show('scr-game');
+  renderQ();
+}
+
+function buildPips(n){
+  const box = $('#pips'); box.innerHTML = ''; pipEls = [];
+  const size = n > 32 ? 4.5 : n > 24 ? 5.5 : n > 18 ? 6.5 : 7;
+  box.style.setProperty('--pipw', size + 'px');
+  box.style.setProperty('--pipgap', (n > 24 ? 2 : 2.5) + 'px');
+  for(let i=0;i<n;i++){
+    const d = document.createElement('i'); d.className = 'pip';
+    box.appendChild(d); pipEls.push(d);
+  }
+}
+
+function updateHp(burst){
+  $('#hpNum').textContent = S.hp;
+  pipEls.forEach((p,i) => {
+    const dead = i >= S.hp;
+    if(dead && !p.classList.contains('off')){
+      p.classList.add('off');
+      if(burst){ p.classList.add('burst'); setTimeout(()=>p.classList.remove('burst'),600); }
+    }
+    if(!dead) p.classList.remove('off');
+  });
+}
+
+function renderQ(){
+  const it = S.queue[S.idx];
+  $('#prog').innerHTML = '第 <b>' + (S.idx+1) + '</b> / ' + S.total + ' 题';
+  const tag = $('#srcTag');
+  tag.textContent = it.tag;
+  tag.classList.toggle('b', it.bold);
+
+  const qt = $('#qtext');
+  qt.classList.toggle('bold', it.bold);
+  qt.innerHTML = '<span class="qn">' + it.n + '.</span>' + esc(it.q).replace(/_{3,}/g,'<i class="blk"></i>');
+
+  const hand = $('#hand');
+  hand.classList.remove('resolving');
+  hand.innerHTML = '';
+  it.cards.forEach((c,i) => {
+    const b = document.createElement('button');
+    b.className = 'card' + (it.kind==='judge' ? ' judge' : '');
+    const faceCls = it.kind==='judge' ? ('face ' + (c.face==='√'?'yes':'no')) : ('face' + (c.face.length>9?' sm':''));
+    b.innerHTML =
+      '<span class="corner"><span class="suit' + (c.red?' red':'') + '">' + c.suit + '</span>' +
+      '<span class="rank">' + c.rank + '</span></span>' +
+      '<span class="' + faceCls + '">' + esc(c.face) + '</span>' +
+      '<span class="tip">出牌</span>';
+    b.addEventListener('click', () => playCard(b, i));
+    hand.appendChild(b);
+  });
+
+  $('#banner').className = 'banner';
+}
+
+function playCard(el, i){
+  if(S.busy) return;
+  S.busy = true;
+  sfx.tap();
+  const it = S.queue[S.idx];
+  const card = it.cards[i];
+  $('#hand').classList.add('resolving');
+  el.classList.add('playing');
+  setTimeout(() => {
+    if(card.ok) doHit(el); else doDodge(el);
+  }, 400);
+}
+
+function doHit(el){
+  S.hp--; S.hit++; S.combo++;
+  if(S.combo > S.maxCombo) S.maxCombo = S.combo;
+  el.classList.add('fly');
+  sfx.hit();
+  setTimeout(() => {
+    const en = $('#enemy');
+    en.classList.add('hurt');
+    setTimeout(() => en.classList.remove('hurt'), 460);
+    const dmg = document.createElement('div');
+    dmg.className = 'dmg'; dmg.textContent = '−1';
+    en.appendChild(dmg);
+    setTimeout(() => dmg.remove(), 1000);
+    updateHp(true);
+    banner('【杀】命中　奶娃 −1 血', 'hit');
+    updateStats();
+  }, 330);
+  setTimeout(() => {
+    S.busy = false;
+    if(S.hp <= 0) endGame(true); else nextQ();
+  }, 1280);
+}
+
+function doDodge(el){
+  el.classList.add('blocked');
+  el.classList.remove('playing');
+  S.combo = 0;
+  sfx.dodge();
+  const dc = $('#dodgeCard');
+  setTimeout(() => {
+    dc.classList.add('on');
+    banner('奶娃打出【闪】　此杀无效', 'dodge');
+    updateStats();
+  }, 260);
+  setTimeout(() => {
+    dc.classList.remove('on');
+    S.busy = false;
+    nextQ();
+  }, 1560);
+}
+
+function updateStats(){
+  $('#stats').innerHTML = '命中 <b>' + S.hit + '</b><i>|</i>连击 <b>' + S.combo + '</b>';
+}
+
+function banner(text, cls){
+  const b = $('#banner');
+  b.textContent = text;
+  b.className = 'banner show ' + cls;
+  setTimeout(() => { b.className = 'banner ' + cls; }, 900);
+}
+
+function nextQ(){
+  S.idx++;
+  if(S.idx >= S.total){ endGame(false); return; }
+  renderQ();
+}
+
+function endGame(win){
+  const used = Math.min(S.idx + 1, S.total);
+  $('#resSeal').textContent = win ? '勝' : '盡';
+  $('#resSeal').className = 'res-seal ' + (win ? 'win' : 'lose');
+  $('#resTitle').textContent = win ? '大获全胜' : '题目已尽';
+  $('#resDesc').innerHTML = win
+    ? S.maxHp + ' 滴血尽数打空，出题者奶娃已无牌可挡。<br>你以「' + S.hit + '」张正确的牌，赢下这场对决。'
+    : '题目已全部出完，奶娃还剩 <b style="color:#ff8b6f">' + S.hp + '</b> 滴血。<br>再战一场，把它打空。';
+  $('#stHit').textContent = S.hit;
+  $('#stRate').textContent = Math.round(S.hit / S.total * 100) + '%';
+  $('#stCombo').textContent = S.maxCombo;
+  if(win) sfx.win();
+  show('scr-end');
+}
+
+/* ---------- 元信息 ---------- */
+function initMeta(){
+  const m = D.meta || {};
+  const cnt = k => (D[k]||[]).reduce((a,s)=>a+s.items.length,0);
+  const counts = {choice:cnt('choice'), blank:cnt('blank'), judge:cnt('judge')};
+  document.querySelectorAll('.qcount').forEach(el => {
+    const n = counts[el.dataset.mode];
+    el.textContent = n || '—';
+  });
+  const vals = Object.values(counts).filter(Boolean);
+  const hp = m.hp || (vals.length ? Math.min.apply(null, vals) : 0);
+  if(hp) $('#ruleHp').textContent = hp;
+  if(m.foe){
+    document.querySelectorAll('.enemy-name small').forEach(s=>s.remove());
+    $('.enemy-name').textContent = '出题者 · ' + m.foe;
+    $('.me-name').textContent = '出牌者 · ' + (m.me || '奶龙');
+  }
+}
+initMeta();
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('.mode').forEach(b => {
+  b.addEventListener('click', () => startGame(b.dataset.mode));
+});
+$('#btnBack').addEventListener('click', () => { S.busy = true; show('scr-start'); setTimeout(()=>{S.busy=false;}, 320); });
+$('#btnAgain').addEventListener('click', () => startGame(S.mode));
+$('#btnMenu').addEventListener('click', () => { show('scr-start'); });
+$('#btnSound').addEventListener('click', e => {
+  S.sound = !S.sound;
+  e.currentTarget.textContent = '音效 ' + (S.sound ? '开' : '关');
+  if(S.sound) sfx.tap();
+});
+document.addEventListener('touchstart', () => ac(), {once:true, passive:true});
+</script>
+</body>
+</html>
